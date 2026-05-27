@@ -1,0 +1,12 @@
+# CMake build output for this project (the llama.cpp submodule has its own build/)
+/build/
+
+# Downloaded model weights (~3.2 GB) - re-fetched by setup.sh
+/models/
+
+# Editor/OS noise
+*.swp
+.DS_Store
+
+# Benchmark logs
+/tmp/gemma_bench/
