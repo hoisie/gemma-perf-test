@@ -20,16 +20,28 @@
 #include <benchmark/benchmark.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
 
 constexpr int kImgW       = 224;
 constexpr int kImgH       = 224;
-constexpr int kNThreads   = 8;            // physical cores on Zen 3 5800X
 constexpr int kNCtx       = 4096;
+
+// Thread count: GEMMA_THREADS env var > hardware concurrency / 2 (a reasonable
+// default that avoids counting SMT siblings) > 8 fallback.
+int n_threads() {
+    if (const char * env = std::getenv("GEMMA_THREADS")) {
+        int n = std::atoi(env);
+        if (n > 0) return n;
+    }
+    unsigned hc = std::thread::hardware_concurrency();
+    return hc > 1 ? int(hc / 2) : 8;
+}
 constexpr int kNPredict   = 16;
 constexpr int kNBatch     = 512;
 constexpr const char * kDefaultModel  = "models/gemma-3-4b-it-Q4_K_M.gguf";
@@ -66,8 +78,8 @@ struct GemmaState {
         auto cp = llama_context_default_params();
         cp.n_ctx = kNCtx;
         cp.n_batch = kNBatch;
-        cp.n_threads = kNThreads;
-        cp.n_threads_batch = kNThreads;
+        cp.n_threads = n_threads();
+        cp.n_threads_batch = n_threads();
         lctx = llama_init_from_model(model, cp);
         if (!lctx) return false;
 
@@ -76,7 +88,7 @@ struct GemmaState {
         auto vp = mtmd_context_params_default();
         vp.use_gpu = false;
         vp.print_timings = false;          // silence libmtmd's per-call timing log
-        vp.n_threads = kNThreads;
+        vp.n_threads = n_threads();
         vp.warmup = false;
         vctx = mtmd_init_from_file(mmproj_path, model, vp);
         return vctx && mtmd_support_vision(vctx);

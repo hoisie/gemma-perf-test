@@ -19,6 +19,8 @@ cmake --build build -j$(nproc)
 ./build/gemma_blue_benchmark
 ```
 
+`setup.sh` is idempotent — rerunning it skips work that's already done.
+
 ## Running the benchmark
 
 The binary is a standard Google Benchmark executable. Useful flags:
